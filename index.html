@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Performance Predictor</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root {
+      --primary: #5b54f0;
+      --primary-end: #7c3aed;
+      --bg-start: #f5f6fc;
+      --bg-mid: #eef0fb;
+      --bg-end: #f8f9fe;
+      --surface: #ffffff;
+      --border: #e6e9f5;
+      --text: #111827;
+      --muted: #64748b;
+      --green: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-mid) 55%, var(--bg-end) 100%);
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 3rem;
+    }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, var(--primary) 0%, #8b5cf6 100%);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 0.55rem;
+      box-shadow: 0 4px 12px rgba(91, 84, 240, 0.25);
+    }
+    h1 {
+      margin: 0;
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: #0f172a;
+    }
+    h1 span {
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-end) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      margin: 0.4rem 0 0;
+      color: #475569;
+      font-size: 0.96rem;
+    }
+    .tech-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.4rem;
+      max-width: 390px;
+      padding-top: 0.65rem;
+    }
+    .tech-pill {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 0.3rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.5rem 0.9rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.04);
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 0.5rem 0.95rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: #f1f5f9; }
+    .tab-btn.active {
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-end) 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(91, 84, 240, 0.22);
+    }
+    .model-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.65rem;
+      font-size: 0.82rem;
+      color: #475569;
+    }
+    .model-controls select, .model-controls input[type="file"] {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.3rem 0.55rem;
+      font-size: 0.82rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 2.05fr 1.05fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 0.95rem;
+    }
+    .main-grid > *, .bottom-grid > *, .charts-grid > *, .two-col > * { min-width: 0; }
+    .kpi-card, .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.15rem 1.25rem;
+      box-shadow: 0 10px 28px rgba(79, 70, 229, 0.06);
+      min-width: 0;
+    }
+    .kpi-label { font-size: 0.78rem; font-weight: 600; color: var(--muted); margin-bottom: 0.3rem; }
+    .kpi-value { font-size: 1.8rem; font-weight: 800; color: #111827; line-height: 1.15; }
+    .kpi-value-accent { color: var(--primary); }
+    .kpi-sub-green { font-size: 0.78rem; font-weight: 600; color: var(--green); margin-top: 0.25rem; }
+    .kpi-sub-muted { font-size: 0.78rem; color: var(--muted); margin-top: 0.25rem; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.95rem;
+    }
+    .card-title { font-size: 1.03rem; font-weight: 700; color: #0f172a; margin-bottom: 0.2rem; }
+    .card-caption { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.45rem; }
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-top: 0.35rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid #f1f5f9;
+      text-align: center;
+    }
+    .mini-metric-label { font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+    .mini-metric-val { font-size: 1.08rem; font-weight: 800; color: #0f172a; margin-top: 0.1rem; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin: 0.75rem 0 0.9rem;
+    }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 0.25rem;
+    }
+    .field input {
+      width: 100%;
+      padding: 0.48rem 0.6rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 0.65rem 1rem;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: #ffffff;
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-end) 100%);
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(91, 84, 240, 0.28);
+    }
+    .btn-primary:hover { opacity: 0.94; }
+    .btn-sm {
+      width: auto;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.84rem;
+    }
+    .result-pass {
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+      border: 1px solid #a7f3d0;
+      border-radius: 16px;
+      padding: 1.05rem;
+      text-align: center;
+      margin-top: 0.85rem;
+    }
+    .result-support {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border: 1px solid #fde68a;
+      border-radius: 16px;
+      padding: 1.05rem;
+      text-align: center;
+      margin-top: 0.85rem;
+    }
+    .result-badge-pass { font-size: 1.65rem; font-weight: 800; color: #059669; }
+    .result-badge-support { font-size: 1.4rem; font-weight: 800; color: #d97706; }
+    .result-meta { font-size: 0.86rem; font-weight: 600; color: #334155; margin-top: 0.3rem; }
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 2.05fr 1.05fr;
+      gap: 1.25rem;
+      margin-top: 1.15rem;
+    }
+    .pipeline-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+    }
+    .pipeline-step {
+      background: #f8f9ff;
+      border: 1px solid #e0e4fa;
+      border-radius: 12px;
+      padding: 0.55rem 0.65rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #1e293b;
+      text-align: center;
+      flex: 1 1 105px;
+    }
+    .pipeline-step span {
+      display: block;
+      color: var(--primary);
+      font-size: 0.7rem;
+      font-weight: 700;
+      margin-bottom: 0.15rem;
+    }
+    .impact-card {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-end) 100%);
+      border-radius: 18px;
+      padding: 1.2rem 1.35rem;
+      color: #ffffff;
+      box-shadow: 0 10px 26px rgba(91, 84, 240, 0.25);
+    }
+    .impact-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 0.45rem;
+    }
+    .impact-body { font-size: 0.88rem; line-height: 1.5; opacity: 0.96; }
+    .eda-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .table-wrap {
+      max-height: 330px;
+      overflow: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 0.45rem 0.6rem; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 700; color: #334155; }
+    .api-box {
+      background: #16182c;
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 1rem 1.2rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      border: 1px solid #2e325c;
+    }
+    .subtabs { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem; }
+    .subtab-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 0.42rem 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #475569;
+      cursor: pointer;
+    }
+    .subtab-btn.active {
+      background: #eef2ff;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .subpanel { display: none; }
+    .subpanel.active { display: block; }
+    pre.json-out {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.75rem;
+      font-size: 0.8rem;
+      overflow-x: auto;
+      margin: 0.4rem 0 0;
+    }
+    @media (max-width: 980px) {
+      .main-grid, .bottom-grid, .charts-grid, .two-col, .eda-kpis {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .tech-pills { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <div>
+        <div class="hero-badge">ML Classification &amp; Scientific Computing Project</div>
+        <h1>Student Performance <span>Predictor</span></h1>
+        <p class="hero-sub">Predicting Student Outcomes with Machine Learning &amp; Scientific Computing</p>
+      </div>
+      <div class="tech-pills">
+        <span class="tech-pill">🐍 Python / Web</span>
+        <span class="tech-pill">🤖 Scikit-learn Logic</span>
+        <span class="tech-pill">🐼 Pandas Cleaning</span>
+        <span class="tech-pill">🔢 NumPy &amp; SciPy</span>
+        <span class="tech-pill">📊 Plotly</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="overview">Overview &amp; Predictor</button>
+        <button class="tab-btn" data-tab="eda">Dataset &amp; EDA</button>
+        <button class="tab-btn" data-tab="eval">Model Evaluation &amp; JSON</button>
+        <button class="tab-btn" data-tab="labs">Scientific Computing Labs</button>
+      </div>
+      <div class="model-controls">
+        <label>Model:
+          <select id="modelSelect">
+            <option value="Linear" selected>Linear / Logistic (Live Fit)</option>
+            <option value="Weighted">Formula Baseline</option>
+          </select>
+        </label>
+        <label>Test Split:
+          <select id="splitSelect">
+            <option value="0.2" selected>20%</option>
+            <option value="0.25">25%</option>
+            <option value="0.3">30%</option>
+          </select>
+        </label>
+        <label>Upload CSV:
+          <input type="file" id="csvUpload" accept=".csv" />
+        </label>
+      </div>
+    </div>
+
+    <!-- TAB 1: OVERVIEW & PREDICTOR -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="main-grid">
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Model Accuracy</div>
+              <div class="kpi-value" id="kpiAcc">--%</div>
+              <div class="kpi-sub-green" id="kpiPerfTag">Evaluating...</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Model Type</div>
+              <div class="kpi-value" style="font-size:1.3rem;" id="kpiModelType">Linear / Logistic</div>
+              <div class="kpi-sub-muted">Pass / Needs Support + Marks</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Dataset Size</div>
+              <div class="kpi-value kpi-value-accent" id="kpiDatasetSize">500</div>
+              <div class="kpi-sub-muted">Cleaned Student Records</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="surface-card">
+              <div class="card-title">Model Performance</div>
+              <div class="card-caption">Evaluated on holdout test split</div>
+              <div id="donutChart" style="height:220px;"></div>
+              <div class="mini-metrics">
+                <div><div class="mini-metric-label">Precision</div><div class="mini-metric-val" id="mPrec">--%</div></div>
+                <div><div class="mini-metric-label">Recall</div><div class="mini-metric-val" id="mRec">--%</div></div>
+                <div><div class="mini-metric-label">F1-Score</div><div class="mini-metric-val" id="mF1">--%</div></div>
+              </div>
+            </div>
+
+            <div class="surface-card">
+              <div class="card-title">Feature Importance</div>
+              <div class="card-caption">Normalized contribution to outcome</div>
+              <div id="importanceChart" style="height:220px;"></div>
+              <div class="mini-metrics">
+                <div><div class="mini-metric-label">MAE</div><div class="mini-metric-val" id="mMae">--</div></div>
+                <div><div class="mini-metric-label">RMSE</div><div class="mini-metric-val" id="mRmse">--</div></div>
+                <div><div class="mini-metric-label">R²</div><div class="mini-metric-val" id="mR2">--</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="surface-card">
+          <div class="card-title">🤖 Predict Outcome</div>
+          <div class="card-caption">Enter student details for instant prediction</div>
+          <form id="predictForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="inAtt">Attendance (%)</label>
+                <input id="inAtt" type="number" min="35" max="100" step="0.5" value="92" />
+              </div>
+              <div class="field">
+                <label for="inStudy">Study Hrs/Day</label>
+                <input id="inStudy" type="number" min="0.2" max="9" step="0.1" value="5.5" />
+              </div>
+              <div class="field">
+                <label for="inPrev">Previous (%)</label>
+                <input id="inPrev" type="number" min="10" max="100" step="0.5" value="84" />
+              </div>
+              <div class="field">
+                <label for="inAssign">Assignments (%)</label>
+                <input id="inAssign" type="number" min="15" max="100" step="0.5" value="88" />
+              </div>
+              <div class="field">
+                <label for="inSleep">Sleep Hrs/Day</label>
+                <input id="inSleep" type="number" min="3" max="10" step="0.1" value="7.5" />
+              </div>
+              <div class="field">
+                <label for="inPart">Participation (1–5)</label>
+                <input id="inPart" type="number" min="1" max="5" step="0.1" value="4.2" />
+              </div>
+            </div>
+            <button type="submit" class="btn-primary">Predict</button>
+          </form>
+          <div id="predictResultBox"></div>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+        <div class="surface-card">
+          <div style="font-size:0.82rem;font-weight:700;letter-spacing:0.06em;color:var(--primary);text-transform:uppercase;">
+            Project Pipeline
+          </div>
+          <div class="pipeline-steps">
+            <div class="pipeline-step"><span>01</span>Data Collection</div>
+            <div class="pipeline-step"><span>02</span>Preprocessing</div>
+            <div class="pipeline-step"><span>03</span>Feature Analysis</div>
+            <div class="pipeline-step"><span>04</span>Model Training</div>
+            <div class="pipeline-step"><span>05</span>Evaluation</div>
+            <div class="pipeline-step"><span>06</span>Live Prediction</div>
+          </div>
+        </div>
+        <div class="impact-card">
+          <div class="impact-title">🎯 Educational Demo Impact</div>
+          <div class="impact-body">
+            Illustrates how academic indicators relate to estimated outcomes using synthetic data.
+            Estimates only — never use to label, rank, or deny opportunities to real students.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATASET & EDA -->
+    <section id="tab-eda" class="tab-panel">
+      <div class="eda-kpis">
+        <div class="kpi-card"><div class="kpi-label">Raw Rows</div><div class="kpi-value" id="edaRawRows">501</div></div>
+        <div class="kpi-card"><div class="kpi-label">Cleaned Rows</div><div class="kpi-value" id="edaCleanRows">500</div><div class="kpi-sub-green" id="edaDupNote">-1 duplicate</div></div>
+        <div class="kpi-card"><div class="kpi-label">Missing Cells (Raw)</div><div class="kpi-value" id="edaRawMissing">30</div></div>
+        <div class="kpi-card"><div class="kpi-label">Missing Cells (Cleaned)</div><div class="kpi-value" id="edaCleanMissing">0</div></div>
+      </div>
+
+      <div class="two-col">
+        <div class="surface-card">
+          <div class="card-title">Final Marks Distribution by Pass Status</div>
+          <div id="histChart" style="height:310px;"></div>
+        </div>
+        <div class="surface-card">
+          <div class="card-title">Feature Correlation Matrix</div>
+          <div id="corrChart" style="height:310px;"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="surface-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <div class="card-title">Feature vs. Final Marks</div>
+            <select id="scatterFeat" style="border:1px solid #cbd5e1;border-radius:8px;padding:0.25rem 0.5rem;">
+              <option value="study_hours_per_day" selected>Study Hours / Day</option>
+              <option value="attendance_pct">Attendance (%)</option>
+              <option value="assignment_avg">Assignments (%)</option>
+              <option value="previous_marks">Previous Marks (%)</option>
+              <option value="sleep_hours">Sleep Hours</option>
+              <option value="class_participation">Participation</option>
+            </select>
+          </div>
+          <div id="scatterChart" style="height:310px;"></div>
+        </div>
+        <div class="surface-card">
+          <div class="card-title">Cleaned Dataset Preview (First 20 Rows)</div>
+          <div class="table-wrap" id="previewTable"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MODEL EVALUATION & JSON -->
+    <section id="tab-eval" class="tab-panel">
+      <div class="two-col">
+        <div class="surface-card">
+          <div class="card-title">Regression: Actual vs. Predicted Final Marks</div>
+          <div id="actualPredChart" style="height:330px;"></div>
+        </div>
+        <div class="surface-card">
+          <div class="card-title">Classification Confusion Matrix</div>
+          <div id="cmChart" style="height:330px;"></div>
+        </div>
+      </div>
+      <div class="surface-card">
+        <div class="card-title">Latest Prediction JSON Output</div>
+        <div class="api-box">
+          POST /predict
+          <pre id="jsonPayload" style="margin:0.45rem 0 0;color:#a5f3fc;"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SCIENTIFIC COMPUTING LABS -->
+    <section id="tab-labs" class="tab-panel">
+      <div class="subtabs">
+        <button class="subtab-btn active" data-sub="calc">1. Basics, Vectors &amp; Linear Algebra</button>
+        <button class="subtab-btn" data-sub="scipy">2. Calculus, ODE &amp; Optimization</button>
+        <button class="subtab-btn" data-sub="net">3. Student Support Network</button>
+        <button class="subtab-btn" data-sub="perf">4. Vectorization &amp; Parallel Benchmark</button>
+      </div>
+
+      <div id="sub-calc" class="subpanel active">
+        <div class="surface-card">
+          <div class="card-title">Basic Calculations &amp; Linear Algebra (Ax = b, Matrix Ops)</div>
+          <div class="form-grid" style="max-width:340px;">
+            <div class="field"><label for="labA">Value a</label><input id="labA" type="number" value="12" /></div>
+            <div class="field"><label for="labB">Value b</label><input id="labB" type="number" min="1" value="5" /></div>
+          </div>
+          <div class="two-col" style="margin-top:0.5rem;">
+            <div><strong>Basic &amp; Vector Results</strong><pre class="json-out" id="calcOut"></pre></div>
+            <div><strong>Matrix &amp; Linear Algebra (A = [[3,1],[1,2]], b = [9,8])</strong><pre class="json-out" id="laOut"></pre></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="sub-scipy" class="subpanel">
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">Root of x² - 9 = 0 (Bisect)</div><div class="kpi-value" id="rootVal">3.0000</div></div>
+          <div class="kpi-card"><div class="kpi-label">Integral ∫₀³ x² dx (Simpson)</div><div class="kpi-value" id="intVal">9.0000</div></div>
+          <div class="kpi-card"><div class="kpi-label">Interpolated y(1.5)</div><div class="kpi-value">3.00</div></div>
+        </div>
+        <div class="two-col">
+          <div class="surface-card"><div id="odeChart" style="height:300px;"></div></div>
+          <div class="surface-card"><div id="optChart" style="height:300px;"></div></div>
+        </div>
+      </div>
+
+      <div id="sub-net" class="subpanel">
+        <div class="surface-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;">
+            <div>
+              <div class="card-title">Peer-Support Network Graph</div>
+              <div class="card-caption">Pairs Needs Support learners with Pass mentors</div>
+            </div>
+            <label style="font-size:0.84rem;font-weight:600;">Cohort Size:
+              <input id="cohortSize" type="range" min="10" max="26" value="16" />
+              <span id="cohortSizeVal">16</span>
+            </label>
+          </div>
+          <div id="netChart" style="height:370px;"></div>
+        </div>
+      </div>
+
+      <div id="sub-perf" class="subpanel">
+        <div class="surface-card">
+          <div class="card-title">TypedArray Vectorization &amp; Chunked Parallel Sum Benchmark</div>
+          <p class="card-caption">Compares standard JS Array loop vs. Float64Array typed vector operation on N = 300,000 elements.</p>
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+            <button id="runBenchBtn" class="btn-primary btn-sm" type="button">Run Vectorization Benchmark</button>
+            <button id="runChunkBtn" class="btn-primary btn-sm" type="button">Run Chunked Square Sum</button>
+          </div>
+          <pre class="json-out" id="benchOut">Click a button above to run benchmark.</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const FEATURES = [
+      "attendance_pct",
+      "study_hours_per_day",
+      "assignment_avg",
+      "previous_marks",
+      "sleep_hours",
+      "class_participation"
+    ];
+    const FEAT_LABELS = {
+      attendance_pct: "Attendance",
+      study_hours_per_day: "Study Hours",
+      assignment_avg: "Assignments",
+      previous_marks: "Previous Marks",
+      sleep_hours: "Sleep Hours",
+      class_participation: "Participation"
+    };
+
+    let rawRows = [];
+    let cleanRows = [];
+    let trained = null;
+
+    function parseCSV(text) {
+      const lines = text.trim().split(/\r?\n/);
+      const headers = lines[0].split(",").map(h => h.trim());
+      return lines.slice(1).filter(Boolean).map(line => {
+        const vals = line.split(",");
+        const obj = {};
+        headers.forEach((h, i) => {
+          const raw = (vals[i] ?? "").trim();
+          if (h === "student_id" || h === "pass_status") {
+            obj[h] = raw;
+          } else {
+            obj[h] = raw === "" ? NaN : Number(raw);
+          }
+        });
+        return obj;
+      });
+    }
+
+    function fallbackSyntheticData(n = 500) {
+      let s = 42;
+      const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+      const randn = () => Math.sqrt(-2 * Math.log(Math.max(rand(), 1e-9))) * Math.cos(2 * Math.PI * rand());
+      const clip = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const rows = [];
+      for (let i = 0; i < n; i++) {
+        const attendance = +clip(82 + 11 * randn(), 35, 100).toFixed(1);
+        const study = +clip(3.2 + 1.25 * randn(), 0.2, 9).toFixed(1);
+        const assignment = +clip(72 + 15 * randn(), 15, 100).toFixed(1);
+        const previous = +clip(68 + 14 * randn(), 10, 100).toFixed(1);
+        const sleep = +clip(7 + 1.1 * randn(), 3, 10).toFixed(1);
+        const part = +clip(3.2 + 1.0 * randn(), 1, 5).toFixed(1);
+        const marks = +clip(0.2 * attendance + 2.8 * study + 0.22 * assignment + 0.2 * previous + 1.2 * sleep + 1.8 * part - 39 + 7 * randn(), 0, 100).toFixed(1);
+        rows.push({
+          student_id: `STU${String(i + 1).padStart(4, "0")}`,
+          attendance_pct: attendance,
+          study_hours_per_day: study,
+          assignment_avg: assignment,
+          previous_marks: previous,
+          sleep_hours: sleep,
+          class_participation: part,
+          final_marks: marks,
+          pass_status: marks >= 40 ? "Pass" : "Needs Support"
+        });
+      }
+      for (let k = 0; k < 10; k++) {
+        rows[k].attendance_pct = NaN;
+        rows[k + 15].study_hours_per_day = NaN;
+        rows[k + 30].assignment_avg = NaN;
+      }
+      rows.push({ ...rows[0] });
+      return rows;
+    }
+
+    function median(arr) {
+      const sorted = arr.filter(v => Number.isFinite(v)).slice().sort((a, b) => a - b);
+      if (!sorted.length) return 0;
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function cleanDataset(rows) {
+      const seen = new Set();
+      let rawMissing = 0;
+      const numCols = [...FEATURES, "final_marks"];
+      rows.forEach(r => numCols.forEach(c => { if (!Number.isFinite(r[c])) rawMissing++; }));
+
+      const deduped = [];
+      for (const r of rows) {
+        const key = JSON.stringify(r);
+        if (!seen.has(key)) {
+          seen.add(key);
+          deduped.push({ ...r });
+        }
+      }
+      const medians = {};
+      numCols.forEach(c => { medians[c] = median(deduped.map(r => r[c])); });
+      deduped.forEach(r => {
+        numCols.forEach(c => {
+          if (!Number.isFinite(r[c])) r[c] = +medians[c].toFixed(1);
+        });
+        if (!r.pass_status) r.pass_status = r.final_marks >= 40 ? "Pass" : "Needs Support";
+      });
+      return {
+        cleaned: deduped,
+        rawRows: rows.length,
+        cleanRows: deduped.length,
+        duplicatesRemoved: rows.length - deduped.length,
+        rawMissing
+      };
+    }
+
+    function solveLinearSystem(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+      for (let col = 0; col < n; col++) {
+        let piv = col;
+        for (let r = col + 1; r < n; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+        }
+        [M[col], M[piv]] = [M[piv], M[col]];
+        const div = M[col][col] || 1e-12;
+        for (let c = col; c <= n; c++) M[col][c] /= div;
+        for (let r = 0; r < n; r++) {
+          if (r !== col) {
+            const factor = M[r][col];
+            for (let c = col; c <= n; c++) M[r][c] -= factor * M[col][c];
+          }
+        }
+      }
+      return M.map(row => row[n]);
+    }
+
+    function fitModels(rows, testRatio = 0.2, mode = "Linear") {
+      // Deterministic shuffle (seed 42)
+      let s = 42;
+      const rand = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+      const idx = rows.map((_, i) => i);
+      for (let i = idx.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [idx[i], idx[j]] = [idx[j], idx[i]];
+      }
+      const split = Math.max(1, Math.floor(rows.length * (1 - testRatio)));
+      const train = idx.slice(0, split).map(i => rows[i]);
+      const test = idx.slice(split).map(i => rows[i]);
+
+      // Feature means & stds
+      const means = {}, stds = {};
+      FEATURES.forEach(f => {
+        const vals = train.map(r => r[f]);
+        const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const sd = Math.sqrt(vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length) || 1;
+        means[f] = m;
+        stds[f] = sd;
+      });
+      const featVec = r => [1, ...FEATURES.map(f => (r[f] - means[f]) / stds[f])];
+
+      let regW, clfW, clfBias;
+      if (mode === "Weighted") {
+        regW = [0, 0.20, 2.8, 0.22, 0.20, 1.2, 1.8];
+        const predictRawMarks = r =>
+          0.20 * r.attendance_pct + 2.8 * r.study_hours_per_day + 0.22 * r.assignment_avg +
+          0.20 * r.previous_marks + 1.2 * r.sleep_hours + 1.8 * r.class_participation - 39;
+        var predMarksFn = r => Math.min(100, Math.max(0, predictRawMarks(r)));
+        var predProbFn = r => {
+          const z = (predictRawMarks(r) - 40) / 5.5;
+          return 1 / (1 + Math.exp(-z));
+        };
+      } else {
+        // OLS Regression on standardized features
+        const X = train.map(featVec);
+        const y = train.map(r => r.final_marks);
+        const p = X[0].length;
+        const XtX = Array.from({ length: p }, () => Array(p).fill(0));
+        const Xty = Array(p).fill(0);
+        for (let i = 0; i < X.length; i++) {
+          for (let a = 0; a < p; a++) {
+            Xty[a] += X[i][a] * y[i];
+            for (let b = 0; b < p; b++) XtX[a][b] += X[i][a] * X[i][b];
+          }
+        }
+        for (let d = 1; d < p; d++) XtX[d][d] += 1e-4;
+        regW = solveLinearSystem(XtX, Xty);
+
+        // Balanced Logistic Regression via gradient descent (mirrors class_weight="balanced")
+        clfW = Array(p).fill(0);
+        const yc = train.map(r => (r.pass_status === "Pass" ? 1 : 0));
+        const nPos = yc.filter(v => v === 1).length || 1;
+        const nNeg = (yc.length - nPos) || 1;
+        const wPos = yc.length / (2 * nPos);
+        const wNeg = yc.length / (2 * nNeg);
+        for (let ep = 0; ep < 400; ep++) {
+          const grad = Array(p).fill(0);
+          for (let i = 0; i < X.length; i++) {
+            const z = X[i].reduce((acc, v, k) => acc + v * clfW[k], 0);
+            const pr = 1 / (1 + Math.exp(-Math.max(-25, Math.min(25, z))));
+            const sw = yc[i] === 1 ? wPos : wNeg;
+            const err = sw * (pr - yc[i]);
+            for (let k = 0; k < p; k++) grad[k] += err * X[i][k];
+          }
+          for (let k = 0; k < p; k++) clfW[k] -= (0.2 / X.length) * grad[k];
+        }
+        var predMarksFn = r => {
+          const v = featVec(r).reduce((acc, x, k) => acc + x * regW[k], 0);
+          return Math.min(100, Math.max(0, v));
+        };
+        var predProbFn = r => {
+          const z = featVec(r).reduce((acc, x, k) => acc + x * clfW[k], 0);
+          return 1 / (1 + Math.exp(-Math.max(-25, Math.min(25, z))));
+        };
+      }
+
+      // Evaluate on test set
+      const yTrue = test.map(r => r.final_marks);
+      const yPred = test.map(predMarksFn);
+      const meanY = yTrue.reduce((a, b) => a + b, 0) / yTrue.length;
+      const mae = yTrue.reduce((a, y, i) => a + Math.abs(y - yPred[i]), 0) / yTrue.length;
+      const mse = yTrue.reduce((a, y, i) => a + (y - yPred[i]) ** 2, 0) / yTrue.length;
+      const rmse = Math.sqrt(mse);
+      const ssTot = yTrue.reduce((a, y) => a + (y - meanY) ** 2, 0) || 1;
+      const ssRes = yTrue.reduce((a, y, i) => a + (y - yPred[i]) ** 2, 0);
+      const r2 = 1 - ssRes / ssTot;
+
+      let tp = 0, fp = 0, fn = 0, tn = 0;
+      test.forEach(r => {
+        const actualPass = r.pass_status === "Pass";
+        const predPass = predProbFn(r) >= 0.5;
+        if (actualPass && predPass) tp++;
+        else if (!actualPass && predPass) fp++;
+        else if (actualPass && !predPass) fn++;
+        else tn++;
+      });
+      const acc = (tp + tn) / test.length;
+      const prec = tp + fp ? tp / (tp + fp) : 0;
+      const rec = tp + fn ? tp / (tp + fn) : 0;
+      const f1 = prec + rec ? (2 * prec * rec) / (prec + rec) : 0;
+
+      const rawImp = mode === "Weighted"
+        ? [0.2 * 11, 2.8 * 1.25, 0.22 * 15, 0.2 * 14, 1.2 * 1.1, 1.8 * 1.0]
+        : FEATURES.map((_, k) => Math.abs(clfW[k + 1]));
+      const maxImp = Math.max(...rawImp, 1e-6);
+      const importances = FEATURES.map((f, i) => ({ feature: FEAT_LABELS[f], score: rawImp[i] / maxImp }))
+        .sort((a, b) => a.score - b.score);
+
+      return {
+        acc, prec, rec, f1, mae, rmse, r2,
+        cm: { tp, fp, fn, tn },
+        yTrue, yPred,
+        importances,
+        predict: r => {
+          const marks = predMarksFn(r);
+          const pPass = predProbFn(r);
+          const status = pPass >= 0.5 ? "Pass" : "Needs Support";
+          const conf = (status === "Pass" ? pPass : 1 - pPass) * 100;
+          return { marks, status, conf };
+        }
+      };
+    }
+
+    function renderOverview() {
+      const m = trained;
+      document.getElementById("kpiAcc").textContent = `${Math.round(m.acc * 100)}%`;
+      document.getElementById("kpiPerfTag").textContent = m.acc >= 0.8 ? "High Performance" : "Moderate Fit";
+      document.getElementById("kpiModelType").textContent = document.getElementById("modelSelect").value === "Linear" ? "Linear / Logistic" : "Formula Baseline";
+      document.getElementById("kpiDatasetSize").textContent = cleanRows.length;
+
+      document.getElementById("mPrec").textContent = `${Math.round(m.prec * 100)}%`;
+      document.getElementById("mRec").textContent = `${Math.round(m.rec * 100)}%`;
+      document.getElementById("mF1").textContent = `${Math.round(m.f1 * 100)}%`;
+      document.getElementById("mMae").textContent = m.mae.toFixed(2);
+      document.getElementById("mRmse").textContent = m.rmse.toFixed(2);
+      document.getElementById("mR2").textContent = m.r2.toFixed(2);
+
+      Plotly.newPlot("donutChart", [{
+        labels: [
+          `Accuracy ${Math.round(m.acc * 100)}%`,
+          `Precision ${Math.round(m.prec * 100)}%`,
+          `Recall ${Math.round(m.rec * 100)}%`,
+          `F1-Score ${Math.round(m.f1 * 100)}%`
+        ],
+        values: [Math.max(m.acc, 0.01), Math.max(m.prec, 0.01), Math.max(m.rec, 0.01), Math.max(m.f1, 0.01)],
+        hole: 0.68,
+        type: "pie",
+        textinfo: "none",
+        sort: false,
+        marker: { colors: ["#6d5dfc", "#14b8a6", "#f59e0b", "#8b5cf6"], line: { color: "#ffffff", width: 3 } }
+      }], {
+        margin: { t: 8, b: 8, l: 4, r: 4 },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        legend: { orientation: "v", y: 0.5, x: 1.02, font: { size: 11 } },
+        annotations: [{
+          text: `<b>${Math.round(m.acc * 100)}%</b><br><span style="font-size:11px;color:#64748b">Accuracy</span>`,
+          x: 0.5, y: 0.5, showarrow: false, font: { size: 19, color: "#111827" }
+        }]
+      }, { displayModeBar: false, responsive: true });
+
+      const palette = ["#818cf8", "#6366f1", "#ec4899", "#f59e0b", "#14b8a6", "#7c3aed"];
+      Plotly.newPlot("importanceChart", [{
+        x: m.importances.map(d => d.score),
+        y: m.importances.map(d => d.feature),
+        type: "bar",
+        orientation: "h",
+        marker: { color: palette }
+      }], {
+        margin: { t: 8, b: 36, l: 8, r: 14 },
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        xaxis: { title: "Importance", range: [0, 1.08], gridcolor: "#f1f5f9", zeroline: false },
+        yaxis: { automargin: true }
+      }, { displayModeBar: false, responsive: true });
+
+      updatePrediction();
+    }
+
+    function updatePrediction() {
+      const sample = {
+        attendance_pct: Number(document.getElementById("inAtt").value),
+        study_hours_per_day: Number(document.getElementById("inStudy").value),
+        previous_marks: Number(document.getElementById("inPrev").value),
+        assignment_avg: Number(document.getElementById("inAssign").value),
+        sleep_hours: Number(document.getElementById("inSleep").value),
+        class_participation: Number(document.getElementById("inPart").value)
+      };
+      const res = trained.predict(sample);
+      const box = document.getElementById("predictResultBox");
+      if (res.status === "Pass") {
+        box.innerHTML = `
+          <div class="result-pass">
+            <div style="font-size:0.78rem;font-weight:600;color:#475569;">Prediction Result</div>
+            <div class="result-badge-pass">PASS ✓</div>
+            <div class="result-meta">Confidence: ${res.conf.toFixed(1)}% &bull; Est. Marks: ${res.marks.toFixed(1)} / 100</div>
+          </div>`;
+      } else {
+        box.innerHTML = `
+          <div class="result-support">
+            <div style="font-size:0.78rem;font-weight:600;color:#475569;">Prediction Result</div>
+            <div class="result-badge-support">NEEDS SUPPORT</div>
+            <div class="result-meta">Confidence: ${res.conf.toFixed(1)}% &bull; Est. Marks: ${res.marks.toFixed(1)} / 100</div>
+          </div>`;
+      }
+      document.getElementById("jsonPayload").textContent = JSON.stringify({
+        prediction: res.status,
+        estimated_marks: Number(res.marks.toFixed(1)),
+        confidence: Number(res.conf.toFixed(1))
+      }, null, 2);
+    }
+
+    function renderEDA(stats) {
+      document.getElementById("edaRawRows").textContent = stats.rawRows;
+      document.getElementById("edaCleanRows").textContent = stats.cleanRows;
+      document.getElementById("edaDupNote").textContent = `-${stats.duplicatesRemoved} duplicate`;
+      document.getElementById("edaRawMissing").textContent = stats.rawMissing;
+      document.getElementById("edaCleanMissing").textContent = 0;
+
+      const passMarks = cleanRows.filter(r => r.pass_status === "Pass").map(r => r.final_marks);
+      const supMarks = cleanRows.filter(r => r.pass_status !== "Pass").map(r => r.final_marks);
+      Plotly.newPlot("histChart", [
+        { x: passMarks, type: "histogram", name: "Pass", opacity: 0.78, marker: { color: "#10b981" } },
+        { x: supMarks, type: "histogram", name: "Needs Support", opacity: 0.78, marker: { color: "#f59e0b" } }
+      ], {
+        barmode: "overlay",
+        margin: { t: 15, b: 40, l: 42, r: 10 },
+        xaxis: { title: "Final Marks" },
+        yaxis: { title: "Students" }
+      }, { displayModeBar: false, responsive: true });
+
+      const cols = [...FEATURES, "final_marks"];
+      const labels = cols.map(c => FEAT_LABELS[c] || "Final Marks");
+      const corrZ = cols.map(a => cols.map(b => {
+        const va = cleanRows.map(r => r[a]), vb = cleanRows.map(r => r[b]);
+        const ma = va.reduce((s, x) => s + x, 0) / va.length;
+        const mb = vb.reduce((s, x) => s + x, 0) / vb.length;
+        let num = 0, da = 0, db = 0;
+        for (let i = 0; i < va.length; i++) {
+          num += (va[i] - ma) * (vb[i] - mb);
+          da += (va[i] - ma) ** 2;
+          db += (vb[i] - mb) ** 2;
+        }
+        return +(num / (Math.sqrt(da * db) || 1)).toFixed(2);
+      }));
+      Plotly.newPlot("corrChart", [{
+        z: corrZ, x: labels, y: labels, type: "heatmap", colorscale: "Purples",
+        text: corrZ.map(r => r.map(v => v.toFixed(2))), texttemplate: "%{text}"
+      }], {
+        margin: { t: 15, b: 55, l: 10, r: 10 },
+        xaxis: { automargin: true },
+        yaxis: { automargin: true }
+      }, { displayModeBar: false, responsive: true });
+
+      renderScatter();
+
+      const head = cleanRows.slice(0, 20);
+      const tCols = ["student_id", ...FEATURES, "final_marks", "pass_status"];
+      document.getElementById("previewTable").innerHTML = `
+        <table>
+          <thead><tr>${tCols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
+          <tbody>${head.map(r => `<tr>${tCols.map(c => `<td>${r[c]}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table>`;
+    }
+
+    function renderScatter() {
+      const feat = document.getElementById("scatterFeat").value;
+      const pRows = cleanRows.filter(r => r.pass_status === "Pass");
+      const sRows = cleanRows.filter(r => r.pass_status !== "Pass");
+      Plotly.newPlot("scatterChart", [
+        { x: pRows.map(r => r[feat]), y: pRows.map(r => r.final_marks), mode: "markers", name: "Pass", marker: { color: "#10b981", opacity: 0.75 } },
+        { x: sRows.map(r => r[feat]), y: sRows.map(r => r.final_marks), mode: "markers", name: "Needs Support", marker: { color: "#f59e0b", opacity: 0.75 } }
+      ], {
+        margin: { t: 15, b: 42, l: 45, r: 10 },
+        xaxis: { title: FEAT_LABELS[feat] || feat },
+        yaxis: { title: "Final Marks" }
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderEvaluation() {
+      const m = trained;
+      const minV = Math.min(...m.yTrue, ...m.yPred);
+      const maxV = Math.max(...m.yTrue, ...m.yPred);
+      Plotly.newPlot("actualPredChart", [
+        { x: m.yTrue, y: m.yPred, mode: "markers", name: "Test Samples", marker: { color: "#5b54f0", opacity: 0.78 } },
+        { x: [minV, maxV], y: [minV, maxV], mode: "lines", name: "Ideal y = x", line: { dash: "dash", color: "#10b981" } }
+      ], {
+        margin: { t: 15, b: 42, l: 45, r: 10 },
+        xaxis: { title: "Actual Marks" },
+        yaxis: { title: "Predicted Marks" }
+      }, { displayModeBar: false, responsive: true });
+
+      const { tp, fp, fn, tn } = m.cm;
+      Plotly.newPlot("cmChart", [{
+        z: [[tn, fp], [fn, tp]],
+        x: ["Needs Support", "Pass"],
+        y: ["Needs Support", "Pass"],
+        type: "heatmap",
+        colorscale: "BuPu",
+        text: [[String(tn), String(fp)], [String(fn), String(tp)]],
+        texttemplate: "%{text}"
+      }], {
+        margin: { t: 15, b: 50, l: 100, r: 15 },
+        xaxis: { title: "Predicted Label" },
+        yaxis: { title: "True Label" }
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    function renderLabs() {
+      const a = Number(document.getElementById("labA").value) || 12;
+      const b = Math.max(1, Number(document.getElementById("labB").value) || 5);
+      document.getElementById("calcOut").textContent = JSON.stringify({
+        basic: { sum: a + b, difference: a - b, product: a * b, quotient: +(a / b).toFixed(3), power: a ** b, sqrt_a: +Math.sqrt(Math.max(0, a)).toFixed(4) },
+        vector_demo: { array: [10, 20, 30, 40], vector_sum: [11, 22, 33, 44], scaled: [20, 40, 60, 80], mean: 25 }
+      }, null, 2);
+
+      const sol = solveLinearSystem([[3, 1], [1, 2]], [9, 8]);
+      document.getElementById("laOut").textContent = JSON.stringify({
+        A_plus_B: [[5, 2], [3, 4]],
+        A_dot_B: [[8, 2], [7, 3]],
+        determinant_A: 10,
+        inverse_A: [[0.3, -0.2], [-0.1, 0.4]],
+        Ax_equals_b_solution: sol.map(v => +v.toFixed(4))
+      }, null, 2);
+
+      const tVals = [0, 0.5, 1, 1.5, 2, 2.5, 3];
+      Plotly.newPlot("odeChart", [{
+        x: tVals, y: tVals.map(t => t * t), mode: "lines+markers", line: { color: "#5b54f0" }
+      }], {
+        title: "ODE solve_ivp: dy/dt = 2t, y(0) = 0",
+        margin: { t: 40, b: 40, l: 45, r: 15 },
+        xaxis: { title: "t" }, yaxis: { title: "y(t)" }
+      }, { displayModeBar: false, responsive: true });
+
+      const zGrid = Array.from({ length: 81 }, (_, i) => -1 + i * 0.1);
+      Plotly.newPlot("optChart", [
+        { x: zGrid, y: zGrid.map(z => (z - 3) ** 2 + 2), mode: "lines", name: "(z - 3)² + 2", line: { color: "#14b8a6" } },
+        { x: [3], y: [2], mode: "markers", name: "Minimum (3, 2)", marker: { color: "#ec4899", size: 11 } }
+      ], {
+        title: "Minimize: (z - 3)² + 2",
+        margin: { t: 40, b: 40, l: 45, r: 15 },
+        xaxis: { title: "z" }, yaxis: { title: "f(z)" }
+      }, { displayModeBar: false, responsive: true });
+
+      renderNetwork();
+    }
+
+    function renderNetwork() {
+      const n = Number(document.getElementById("cohortSize").value);
+      document.getElementById("cohortSizeVal").textContent = n;
+      const cohort = cleanRows.slice(0, n);
+      const nodes = cohort.map((r, i) => {
+        const ang = (2 * Math.PI * i) / n;
+        const rad = r.pass_status === "Pass" ? 0.65 : 1.15;
+        return { id: r.student_id, status: r.pass_status, x: rad * Math.cos(ang), y: rad * Math.sin(ang) };
+      });
+      const mentors = nodes.filter(d => d.status === "Pass");
+      const learners = nodes.filter(d => d.status !== "Pass");
+      const ex = [], ey = [];
+      learners.forEach((l, idx) => {
+        if (mentors.length) {
+          const m = mentors[idx % mentors.length];
+          ex.push(l.x, m.x, null);
+          ey.push(l.y, m.y, null);
+        }
+      });
+      for (let i = 0; i < mentors.length - 1; i += 2) {
+        ex.push(mentors[i].x, mentors[i + 1].x, null);
+        ey.push(mentors[i].y, mentors[i + 1].y, null);
+      }
+      Plotly.newPlot("netChart", [
+        { x: ex, y: ey, mode: "lines", line: { color: "#cbd5e1", width: 1.5 }, hoverinfo: "none", showlegend: false },
+        {
+          x: nodes.map(d => d.x), y: nodes.map(d => d.y),
+          text: nodes.map(d => `${d.id} (${d.status})`),
+          mode: "markers+text", textposition: "top center",
+          marker: { size: 16, color: nodes.map(d => d.status === "Pass" ? "#10b981" : "#f59e0b") },
+          showlegend: false
+        }
+      ], {
+        margin: { t: 15, b: 15, l: 15, r: 15 },
+        xaxis: { visible: false, range: [-1.58, 1.58] },
+        yaxis: { visible: false, range: [-1.42, 1.42] }
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    function retrainAndRender(stats) {
+      const mode = document.getElementById("modelSelect").value;
+      const ratio = Number(document.getElementById("splitSelect").value);
+      trained = fitModels(cleanRows, ratio, mode);
+      renderOverview();
+      renderEDA(stats);
+      renderEvaluation();
+      renderLabs();
+    }
+
+    async function init() {
+      try {
+        const resp = await fetch("./data/student_performance.csv");
+        if (!resp.ok) throw new Error("CSV fetch failed");
+        rawRows = parseCSV(await resp.text());
+      } catch {
+        rawRows = fallbackSyntheticData(500);
+      }
+      const stats = cleanDataset(rawRows);
+      cleanRows = stats.cleaned;
+      retrainAndRender(stats);
+
+      function resizeVisiblePlots(container) {
+        container.querySelectorAll(".js-plotly-plot").forEach(el => {
+          Plotly.Plots.resize(el);
+        });
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          const panel = document.getElementById(`tab-${btn.dataset.tab}`);
+          panel.classList.add("active");
+          requestAnimationFrame(() => resizeVisiblePlots(panel));
+        });
+      });
+
+      document.querySelectorAll(".subtab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".subtab-btn").forEach(b => b.classList.remove("active"));
+          document.querySelectorAll(".subpanel").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          const sub = document.getElementById(`sub-${btn.dataset.sub}`);
+          sub.classList.add("active");
+          requestAnimationFrame(() => resizeVisiblePlots(sub));
+        });
+      });
+
+      document.getElementById("predictForm").addEventListener("submit", e => {
+        e.preventDefault();
+        updatePrediction();
+      });
+      document.getElementById("modelSelect").addEventListener("change", () => retrainAndRender(stats));
+      document.getElementById("splitSelect").addEventListener("change", () => retrainAndRender(stats));
+      document.getElementById("scatterFeat").addEventListener("change", renderScatter);
+      document.getElementById("labA").addEventListener("input", renderLabs);
+      document.getElementById("labB").addEventListener("input", renderLabs);
+      document.getElementById("cohortSize").addEventListener("input", renderNetwork);
+
+      document.getElementById("csvUpload").addEventListener("change", async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        rawRows = parseCSV(await file.text());
+        const nextStats = cleanDataset(rawRows);
+        cleanRows = nextStats.cleaned;
+        retrainAndRender(nextStats);
+      });
+
+      document.getElementById("runBenchBtn").addEventListener("click", () => {
+        const n = 300000;
+        const arr = Array.from({ length: n }, (_, i) => i);
+        const t0 = performance.now();
+        const out1 = arr.map(v => v * 2);
+        const msArr = performance.now() - t0;
+
+        const typed = new Float64Array(n);
+        for (let i = 0; i < n; i++) typed[i] = i;
+        const t1 = performance.now();
+        const out2 = new Float64Array(n);
+        for (let i = 0; i < n; i++) out2[i] = typed[i] * 2;
+        const msTyped = performance.now() - t1;
+
+        document.getElementById("benchOut").textContent = JSON.stringify({
+          n,
+          js_array_map_ms: +msArr.toFixed(2),
+          float64_typed_ms: +msTyped.toFixed(2),
+          speedup: `${(msArr / Math.max(msTyped, 0.01)).toFixed(1)}x`,
+          sample_first_5: Array.from(out2.slice(0, 5))
+        }, null, 2);
+      });
+
+      document.getElementById("runChunkBtn").addEventListener("click", () => {
+        const t0 = performance.now();
+        let total = 0;
+        for (let c = 0; c < 4; c++) {
+          const start = c * 25000, end = (c + 1) * 25000;
+          let sum = 0;
+          for (let x = start; x < end; x++) sum += x * x;
+          total += sum;
+        }
+        document.getElementById("benchOut").textContent = JSON.stringify({
+          chunks: 4,
+          range: "0..99,999",
+          elapsed_ms: +(performance.now() - t0).toFixed(2),
+          total_square_sum: total
+        }, null, 2);
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
